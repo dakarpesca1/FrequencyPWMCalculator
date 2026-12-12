@@ -11,6 +11,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.*;
+import android.content.res.ColorStateList;
 import java.util.Locale;
 
 public class MainActivity extends Activity {
@@ -18,11 +19,14 @@ public class MainActivity extends Activity {
     EditText frequencyInput, dutyInput;
     Spinner unitSpinner;
     TextView periodOutput, onOutput, offOutput;
+    TextView frequencySliderValue, dutySliderValue;
+    SeekBar frequencySeekBar, dutySeekBar;
     WaveformView waveform;
 
     final int DARK = Color.rgb(20, 24, 32);
     final int FIELD = Color.rgb(38, 50, 68);
     final int BLUE = Color.rgb(110, 210, 255);
+    final int GREEN = Color.rgb(50, 210, 150);
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -162,6 +166,72 @@ public class MainActivity extends Activity {
         graphInfo.setGravity(Gravity.CENTER);
         root.addView(graphInfo);
 
+        // --------------------------------
+        // FREQUENCY SLIDER - BELOW GRAPH
+        // --------------------------------
+
+        addLabel(root, "Frequency adjustment");
+
+        frequencySliderValue = new TextView(this);
+        frequencySliderValue.setText("20 kHz");
+        frequencySliderValue.setTextColor(BLUE);
+        frequencySliderValue.setTextSize(21);
+        frequencySliderValue.setTypeface(null, Typeface.BOLD);
+        root.addView(frequencySliderValue);
+
+        frequencySeekBar = new SeekBar(this);
+        frequencySeekBar.setMax(999);
+        frequencySeekBar.setProgress(19);
+        frequencySeekBar.setProgressTintList(
+            ColorStateList.valueOf(BLUE));
+        frequencySeekBar.setThumbTintList(
+            ColorStateList.valueOf(BLUE));
+
+        root.addView(frequencySeekBar,
+            new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(45)));
+
+        TextView frequencyRange = new TextView(this);
+        frequencyRange.setText("1 - 1000 (selected unit)");
+        frequencyRange.setTextColor(Color.LTGRAY);
+        frequencyRange.setTextSize(12);
+        root.addView(frequencyRange);
+
+        // --------------------------------
+        // DUTY CYCLE SLIDER
+        // --------------------------------
+
+        addLabel(root, "Duty cycle adjustment");
+
+        dutySliderValue = new TextView(this);
+        dutySliderValue.setText("50%");
+        dutySliderValue.setTextColor(GREEN);
+        dutySliderValue.setTextSize(21);
+        dutySliderValue.setTypeface(null, Typeface.BOLD);
+        root.addView(dutySliderValue);
+
+        dutySeekBar = new SeekBar(this);
+        dutySeekBar.setMax(100);
+        dutySeekBar.setProgress(50);
+        dutySeekBar.setProgressTintList(
+            ColorStateList.valueOf(GREEN));
+        dutySeekBar.setThumbTintList(
+            ColorStateList.valueOf(GREEN));
+
+        root.addView(dutySeekBar,
+            new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(45)));
+
+        TextView dutyRange = new TextView(this);
+        dutyRange.setText("0% - 100%");
+        dutyRange.setTextColor(Color.LTGRAY);
+        dutyRange.setTextSize(12);
+        root.addView(dutyRange);
+
+        // --------------------------------
+        // INPUT LISTENERS
+        // --------------------------------
+
         TextWatcher watcher = new TextWatcher() {
 
             @Override
@@ -180,6 +250,51 @@ public class MainActivity extends Activity {
 
         frequencyInput.addTextChangedListener(watcher);
         dutyInput.addTextChangedListener(watcher);
+
+        // Frequency slider listener
+
+        frequencySeekBar.setOnSeekBarChangeListener(
+            new SeekBar.OnSeekBarChangeListener() {
+
+                @Override
+                public void onProgressChanged(
+                    SeekBar seekBar, int progress, boolean fromUser) {
+
+                    if (fromUser) {
+                        int frequency = progress + 1;
+                        frequencyInput.setText(
+                            String.valueOf(frequency));
+                    }
+                }
+
+                @Override
+                public void onStartTrackingTouch(SeekBar seekBar) {}
+
+                @Override
+                public void onStopTrackingTouch(SeekBar seekBar) {}
+            });
+
+        // Duty cycle slider listener
+
+        dutySeekBar.setOnSeekBarChangeListener(
+            new SeekBar.OnSeekBarChangeListener() {
+
+                @Override
+                public void onProgressChanged(
+                    SeekBar seekBar, int progress, boolean fromUser) {
+
+                    if (fromUser) {
+                        dutyInput.setText(
+                            String.valueOf(progress));
+                    }
+                }
+
+                @Override
+                public void onStartTrackingTouch(SeekBar seekBar) {}
+
+                @Override
+                public void onStopTrackingTouch(SeekBar seekBar) {}
+            });
 
         unitSpinner.setOnItemSelectedListener(
             new android.widget.AdapterView.OnItemSelectedListener() {
@@ -306,6 +421,27 @@ public class MainActivity extends Activity {
 
             waveform.setDuty(duty);
 
+            // Synchronize both sliders with manual input
+
+            int frequencyProgress =
+                (int) Math.round(frequency);
+
+            frequencyProgress =
+                Math.max(0, Math.min(999, frequencyProgress - 1));
+
+            frequencySeekBar.setProgress(frequencyProgress);
+
+            int dutyProgress =
+                (int) Math.round(duty);
+
+            dutySeekBar.setProgress(dutyProgress);
+
+            frequencySliderValue.setText(
+                formatNumber(frequency) + " " + unit);
+
+            dutySliderValue.setText(
+                formatNumber(duty) + "%");
+
         } catch (Exception e) {
             clearResults();
         }
@@ -316,6 +452,12 @@ public class MainActivity extends Activity {
         onOutput.setText("ON-time: —");
         offOutput.setText("OFF-time: —");
         waveform.setDuty(50);
+    }
+
+    String formatNumber(double value) {
+        return String.format(Locale.US, "%.6f", value)
+            .replaceAll("0+$", "")
+            .replaceAll("\\.$", "");
     }
 
     String formatTime(double seconds) {
