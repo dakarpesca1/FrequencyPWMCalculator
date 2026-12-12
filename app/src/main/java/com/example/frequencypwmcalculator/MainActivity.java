@@ -1,29 +1,37 @@
+
 package com.example.frequencypwmcalculator;
 
 import android.app.Activity;
 import android.os.Bundle;
-import android.graphics.Color;
-import android.graphics.Typeface;
+import android.graphics.*;
+import android.text.Editable;
+import android.text.TextWatcher;
+import android.text.InputType;
 import android.view.Gravity;
+import android.view.View;
 import android.view.ViewGroup;
 import android.widget.*;
-
 import java.util.Locale;
 
 public class MainActivity extends Activity {
+
     EditText frequencyInput, dutyInput;
     Spinner unitSpinner;
     TextView periodOutput, onOutput, offOutput;
+    WaveformView waveform;
 
-    @Override public void onCreate(Bundle savedInstanceState) {
+    @Override
+    public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+
         getWindow().getDecorView().setBackgroundColor(Color.rgb(20, 24, 32));
 
+        ScrollView scroll = new ScrollView(this);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(24, 28, 24, 24);
-        root.setGravity(Gravity.TOP);
-        setContentView(root);
+        scroll.addView(root);
+        setContentView(scroll);
 
         TextView title = new TextView(this);
         title.setText("Frequency & PWM Calculator");
@@ -33,55 +41,117 @@ public class MainActivity extends Activity {
         root.addView(title);
 
         TextView subtitle = new TextView(this);
-        subtitle.setText("Calculate period, ON-time and OFF-time");
+        subtitle.setText("Automatic frequency and PWM calculations");
         subtitle.setTextColor(Color.LTGRAY);
         subtitle.setTextSize(14);
         subtitle.setPadding(0, 6, 0, 22);
         root.addView(subtitle);
 
         addLabel(root, "Frequency");
+
         LinearLayout freqRow = new LinearLayout(this);
         freqRow.setOrientation(LinearLayout.HORIZONTAL);
+
         frequencyInput = new EditText(this);
         frequencyInput.setSingleLine(true);
-        frequencyInput.setInputType(8194);
+        frequencyInput.setInputType(
+            InputType.TYPE_CLASS_NUMBER |
+            InputType.TYPE_NUMBER_FLAG_DECIMAL
+        );
         frequencyInput.setHint("Enter frequency");
         frequencyInput.setTextColor(Color.WHITE);
         frequencyInput.setHintTextColor(Color.GRAY);
-        freqRow.addView(frequencyInput, new LinearLayout.LayoutParams(0, -2, 1));
+        freqRow.addView(frequencyInput,
+            new LinearLayout.LayoutParams(0, -2, 1));
 
         unitSpinner = new Spinner(this);
         String[] units = {"Hz", "kHz", "MHz", "GHz"};
-        ArrayAdapter<String> adapter = new ArrayAdapter<>(this,
-            android.R.layout.simple_spinner_dropdown_item, units);
+
+        ArrayAdapter<String> adapter = new ArrayAdapter<>(
+            this, android.R.layout.simple_spinner_item, units);
+        adapter.setDropDownViewResource(
+            android.R.layout.simple_spinner_dropdown_item);
+
         unitSpinner.setAdapter(adapter);
-        freqRow.addView(unitSpinner, new LinearLayout.LayoutParams(110, -2));
+        freqRow.addView(unitSpinner,
+            new LinearLayout.LayoutParams(110, -2));
+
         root.addView(freqRow);
 
         addLabel(root, "Duty cycle (%)");
+
         dutyInput = new EditText(this);
         dutyInput.setSingleLine(true);
-        dutyInput.setInputType(8194);
+        dutyInput.setInputType(
+            InputType.TYPE_CLASS_NUMBER |
+            InputType.TYPE_NUMBER_FLAG_DECIMAL
+        );
         dutyInput.setHint("For example: 25");
         dutyInput.setText("50");
         dutyInput.setTextColor(Color.WHITE);
         dutyInput.setHintTextColor(Color.GRAY);
         root.addView(dutyInput);
 
-        Button calculate = new Button(this);
-        calculate.setText("CALCULATE");
-        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-1, -2);
-        bp.setMargins(0, 18, 0, 18);
-        root.addView(calculate, bp);
-
         periodOutput = addOutput(root, "Period");
         onOutput = addOutput(root, "ON-time");
         offOutput = addOutput(root, "OFF-time");
 
-        calculate.setOnClickListener(v -> calculate());
+        addLabel(root, "PWM Waveform");
+
+        waveform = new WaveformView(this);
+        LinearLayout.LayoutParams graphParams =
+            new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(190));
+        graphParams.setMargins(0, 12, 0, 20);
+        root.addView(waveform, graphParams);
+
+        TextView graphInfo = new TextView(this);
+        graphInfo.setText("HIGH = ON     LOW = OFF");
+        graphInfo.setTextColor(Color.LTGRAY);
+        graphInfo.setTextSize(13);
+        graphInfo.setGravity(Gravity.CENTER);
+        root.addView(graphInfo);
+
+        TextWatcher watcher = new TextWatcher() {
+            @Override
+            public void beforeTextChanged(
+                CharSequence s, int start, int count, int after) {}
+
+            @Override
+            public void onTextChanged(
+                CharSequence s, int start, int before, int count) {
+                calculate();
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {}
+        };
+
+        frequencyInput.addTextChangedListener(watcher);
+        dutyInput.addTextChangedListener(watcher);
+
+        unitSpinner.setOnItemSelectedListener(
+            new android.widget.AdapterView.OnItemSelectedListener() {
+                @Override
+                public void onItemSelected(
+                    android.widget.AdapterView<?> parent,
+                    View view, int position, long id) {
+                    calculate();
+                }
+
+                @Override
+                public void onNothingSelected(
+                    android.widget.AdapterView<?> parent) {}
+            });
+
         frequencyInput.setText("20");
         unitSpinner.setSelection(1);
         calculate();
+    }
+
+    int dp(int value) {
+        return (int) (value * getResources()
+            .getDisplayMetrics().density + 0.5f);
     }
 
     void addLabel(LinearLayout root, String text) {
@@ -89,7 +159,7 @@ public class MainActivity extends Activity {
         label.setText(text);
         label.setTextColor(Color.LTGRAY);
         label.setTextSize(15);
-        label.setPadding(0, 12, 0, 4);
+        label.setPadding(0, 14, 0, 4);
         root.addView(label);
     }
 
@@ -99,36 +169,178 @@ public class MainActivity extends Activity {
         view.setTextColor(Color.rgb(110, 210, 255));
         view.setTextSize(19);
         view.setTypeface(null, Typeface.BOLD);
-        view.setPadding(0, 14, 0, 8);
+        view.setPadding(0, 12, 0, 8);
         root.addView(view);
         return view;
     }
 
     void calculate() {
         try {
-            double f = Double.parseDouble(frequencyInput.getText().toString().trim());
-            double duty = Double.parseDouble(dutyInput.getText().toString().trim());
-            if (f <= 0 || duty < 0 || duty > 100) throw new Exception();
+            String frequencyText =
+                frequencyInput.getText().toString().trim()
+                    .replace(',', '.');
+
+            String dutyText =
+                dutyInput.getText().toString().trim()
+                    .replace(',', '.');
+
+            if (frequencyText.isEmpty() || dutyText.isEmpty()) {
+                clearResults();
+                return;
+            }
+
+            double frequency = Double.parseDouble(frequencyText);
+            double duty = Double.parseDouble(dutyText);
+
+            if (!Double.isFinite(frequency) ||
+                !Double.isFinite(duty) ||
+                frequency <= 0 || duty < 0 || duty > 100) {
+                clearResults();
+                return;
+            }
 
             String unit = unitSpinner.getSelectedItem().toString();
-            double multiplier = unit.equals("Hz") ? 1 :
-                unit.equals("kHz") ? 1e3 : unit.equals("MHz") ? 1e6 : 1e9;
-            double periodSeconds = 1.0 / (f * multiplier);
-            double onSeconds = periodSeconds * duty / 100.0;
-            double offSeconds = periodSeconds - onSeconds;
 
-            periodOutput.setText("Period: " + formatTime(periodSeconds));
-            onOutput.setText("ON-time: " + formatTime(onSeconds));
-            offOutput.setText("OFF-time: " + formatTime(offSeconds));
+            double multiplier;
+
+            switch (unit) {
+                case "kHz":
+                    multiplier = 1_000.0;
+                    break;
+                case "MHz":
+                    multiplier = 1_000_000.0;
+                    break;
+                case "GHz":
+                    multiplier = 1_000_000_000.0;
+                    break;
+                default:
+                    multiplier = 1.0;
+            }
+
+            double frequencyHz = frequency * multiplier;
+
+            if (!Double.isFinite(frequencyHz) ||
+                frequencyHz <= 0) {
+                clearResults();
+                return;
+            }
+
+            double period = 1.0 / frequencyHz;
+            double onTime = period * duty / 100.0;
+            double offTime = period - onTime;
+
+            periodOutput.setText("Period: " + formatTime(period));
+            onOutput.setText("ON-time: " + formatTime(onTime));
+            offOutput.setText("OFF-time: " + formatTime(offTime));
+
+            waveform.setDuty(duty);
+
         } catch (Exception e) {
-            Toast.makeText(this, "Enter a frequency above 0 and duty cycle from 0 to 100.", Toast.LENGTH_LONG).show();
+            clearResults();
         }
     }
 
+    void clearResults() {
+        periodOutput.setText("Period: —");
+        onOutput.setText("ON-time: —");
+        offOutput.setText("OFF-time: —");
+        waveform.setDuty(50);
+    }
+
     String formatTime(double seconds) {
-        if (seconds >= 1) return String.format(Locale.US, "%.6f s", seconds);
-        if (seconds >= 1e-3) return String.format(Locale.US, "%.6f ms", seconds * 1e3);
-        if (seconds >= 1e-6) return String.format(Locale.US, "%.6f µs", seconds * 1e6);
+        if (seconds >= 1)
+            return String.format(Locale.US, "%.6f s", seconds);
+
+        if (seconds >= 1e-3)
+            return String.format(Locale.US, "%.6f ms", seconds * 1e3);
+
+        if (seconds >= 1e-6)
+            return String.format(Locale.US, "%.6f µs", seconds * 1e6);
+
         return String.format(Locale.US, "%.6f ns", seconds * 1e9);
+    }
+
+    class WaveformView extends View {
+
+        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        double duty = 50;
+
+        WaveformView(Activity context) {
+            super(context);
+            setLayerType(View.LAYER_TYPE_SOFTWARE, null);
+        }
+
+        void setDuty(double value) {
+            duty = value;
+            invalidate();
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            super.onDraw(canvas);
+
+            float w = getWidth();
+            float h = getHeight();
+
+            float left = dp(35);
+            float right = w - dp(12);
+            float top = dp(15);
+            float bottom = h - dp(28);
+
+            float high = top + (bottom - top) * 0.20f;
+            float low = bottom - (bottom - top) * 0.15f;
+
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(Color.rgb(29, 36, 48));
+            canvas.drawRoundRect(0, 0, w, h, dp(12), dp(12), paint);
+
+            paint.setStrokeWidth(dp(1));
+            paint.setColor(Color.rgb(65, 75, 90));
+
+            for (int i = 0; i <= 4; i++) {
+                float y = top + (bottom - top) * i / 4f;
+                canvas.drawLine(left, y, right, y, paint);
+            }
+
+            for (int i = 0; i <= 4; i++) {
+                float x = left + (right - left) * i / 4f;
+                canvas.drawLine(x, top, x, bottom, paint);
+            }
+
+            paint.setColor(Color.LTGRAY);
+            paint.setTextSize(dp(11));
+            canvas.drawText("HIGH", dp(2), high + dp(4), paint);
+            canvas.drawText("LOW", dp(5), low + dp(4), paint);
+
+            float width = right - left;
+            float periodWidth = width / 2f;
+            float highWidth = periodWidth * (float) duty / 100f;
+
+            Path path = new Path();
+            path.moveTo(left, low);
+
+            for (int i = 0; i < 2; i++) {
+                float start = left + i * periodWidth;
+                float highEnd = start + highWidth;
+                float end = start + periodWidth;
+
+                path.lineTo(start, high);
+                path.lineTo(highEnd, high);
+                path.lineTo(highEnd, low);
+                path.lineTo(end, low);
+            }
+
+            paint.setColor(Color.rgb(65, 210, 255));
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(dp(3));
+            paint.setStrokeJoin(Paint.Join.ROUND);
+            canvas.drawPath(path, paint);
+
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(Color.LTGRAY);
+            paint.setTextSize(dp(11));
+            canvas.drawText("0", left - dp(3), h - dp(8), paint);
+            canvas.drawText("2 periods", right - dp(65), h - dp(8), paint);
+        }
     }
 }
