@@ -20,11 +20,15 @@ public class MainActivity extends Activity {
     TextView periodOutput, onOutput, offOutput;
     WaveformView waveform;
 
+    final int DARK = Color.rgb(20, 24, 32);
+    final int FIELD = Color.rgb(38, 50, 68);
+    final int BLUE = Color.rgb(110, 210, 255);
+
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        getWindow().getDecorView().setBackgroundColor(Color.rgb(20, 24, 32));
+        getWindow().getDecorView().setBackgroundColor(DARK);
 
         ScrollView scroll = new ScrollView(this);
         LinearLayout root = new LinearLayout(this);
@@ -56,25 +60,69 @@ public class MainActivity extends Activity {
         frequencyInput.setSingleLine(true);
         frequencyInput.setInputType(
             InputType.TYPE_CLASS_NUMBER |
-            InputType.TYPE_NUMBER_FLAG_DECIMAL
-        );
+            InputType.TYPE_NUMBER_FLAG_DECIMAL);
         frequencyInput.setHint("Enter frequency");
         frequencyInput.setTextColor(Color.WHITE);
         frequencyInput.setHintTextColor(Color.GRAY);
+        frequencyInput.setBackgroundColor(FIELD);
+
         freqRow.addView(frequencyInput,
-            new LinearLayout.LayoutParams(0, -2, 1));
+            new LinearLayout.LayoutParams(0, dp(52), 1));
 
         unitSpinner = new Spinner(this);
+
         String[] units = {"Hz", "kHz", "MHz", "GHz"};
 
-        ArrayAdapter<String> adapter = new ArrayAdapter<>(
-            this, android.R.layout.simple_spinner_item, units);
+        ArrayAdapter<String> adapter =
+            new ArrayAdapter<String>(
+                this,
+                android.R.layout.simple_spinner_item,
+                units) {
+
+                @Override
+                public View getView(
+                    int position,
+                    View convertView,
+                    ViewGroup parent) {
+
+                    TextView text = (TextView)
+                        super.getView(position, convertView, parent);
+
+                    text.setTextColor(Color.WHITE);
+                    text.setTextSize(17);
+                    text.setGravity(Gravity.CENTER);
+                    text.setBackgroundColor(FIELD);
+
+                    return text;
+                }
+
+                @Override
+                public View getDropDownView(
+                    int position,
+                    View convertView,
+                    ViewGroup parent) {
+
+                    TextView text = (TextView)
+                        super.getDropDownView(
+                            position, convertView, parent);
+
+                    text.setTextColor(Color.WHITE);
+                    text.setTextSize(17);
+                    text.setPadding(16, 16, 16, 16);
+                    text.setBackgroundColor(FIELD);
+
+                    return text;
+                }
+            };
+
         adapter.setDropDownViewResource(
             android.R.layout.simple_spinner_dropdown_item);
 
         unitSpinner.setAdapter(adapter);
+        unitSpinner.setBackgroundColor(FIELD);
+
         freqRow.addView(unitSpinner,
-            new LinearLayout.LayoutParams(110, -2));
+            new LinearLayout.LayoutParams(dp(110), dp(52)));
 
         root.addView(freqRow);
 
@@ -84,12 +132,12 @@ public class MainActivity extends Activity {
         dutyInput.setSingleLine(true);
         dutyInput.setInputType(
             InputType.TYPE_CLASS_NUMBER |
-            InputType.TYPE_NUMBER_FLAG_DECIMAL
-        );
+            InputType.TYPE_NUMBER_FLAG_DECIMAL);
         dutyInput.setHint("For example: 25");
         dutyInput.setText("50");
         dutyInput.setTextColor(Color.WHITE);
         dutyInput.setHintTextColor(Color.GRAY);
+        dutyInput.setBackgroundColor(FIELD);
         root.addView(dutyInput);
 
         periodOutput = addOutput(root, "Period");
@@ -99,9 +147,11 @@ public class MainActivity extends Activity {
         addLabel(root, "PWM Waveform");
 
         waveform = new WaveformView(this);
+
         LinearLayout.LayoutParams graphParams =
             new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(190));
+
         graphParams.setMargins(0, 12, 0, 20);
         root.addView(waveform, graphParams);
 
@@ -113,6 +163,7 @@ public class MainActivity extends Activity {
         root.addView(graphInfo);
 
         TextWatcher watcher = new TextWatcher() {
+
             @Override
             public void beforeTextChanged(
                 CharSequence s, int start, int count, int after) {}
@@ -132,10 +183,17 @@ public class MainActivity extends Activity {
 
         unitSpinner.setOnItemSelectedListener(
             new android.widget.AdapterView.OnItemSelectedListener() {
+
                 @Override
                 public void onItemSelected(
                     android.widget.AdapterView<?> parent,
                     View view, int position, long id) {
+
+                    if (view instanceof TextView) {
+                        ((TextView) view).setTextColor(Color.WHITE);
+                        ((TextView) view).setBackgroundColor(FIELD);
+                    }
+
                     calculate();
                 }
 
@@ -144,14 +202,14 @@ public class MainActivity extends Activity {
                     android.widget.AdapterView<?> parent) {}
             });
 
-        frequencyInput.setText("20");
         unitSpinner.setSelection(1);
+        frequencyInput.setText("20");
         calculate();
     }
 
     int dp(int value) {
-        return (int) (value * getResources()
-            .getDisplayMetrics().density + 0.5f);
+        return (int) (value *
+            getResources().getDisplayMetrics().density + 0.5f);
     }
 
     void addLabel(LinearLayout root, String text) {
@@ -166,7 +224,7 @@ public class MainActivity extends Activity {
     TextView addOutput(LinearLayout root, String label) {
         TextView view = new TextView(this);
         view.setText(label + ": —");
-        view.setTextColor(Color.rgb(110, 210, 255));
+        view.setTextColor(BLUE);
         view.setTextSize(19);
         view.setTypeface(null, Typeface.BOLD);
         view.setPadding(0, 12, 0, 8);
@@ -177,20 +235,23 @@ public class MainActivity extends Activity {
     void calculate() {
         try {
             String frequencyText =
-                frequencyInput.getText().toString().trim()
-                    .replace(',', '.');
+                frequencyInput.getText().toString()
+                    .trim().replace(',', '.');
 
             String dutyText =
-                dutyInput.getText().toString().trim()
-                    .replace(',', '.');
+                dutyInput.getText().toString()
+                    .trim().replace(',', '.');
 
             if (frequencyText.isEmpty() || dutyText.isEmpty()) {
                 clearResults();
                 return;
             }
 
-            double frequency = Double.parseDouble(frequencyText);
-            double duty = Double.parseDouble(dutyText);
+            double frequency =
+                Double.parseDouble(frequencyText);
+
+            double duty =
+                Double.parseDouble(dutyText);
 
             if (!Double.isFinite(frequency) ||
                 !Double.isFinite(duty) ||
@@ -199,7 +260,8 @@ public class MainActivity extends Activity {
                 return;
             }
 
-            String unit = unitSpinner.getSelectedItem().toString();
+            String unit =
+                unitSpinner.getSelectedItem().toString();
 
             double multiplier;
 
@@ -207,14 +269,18 @@ public class MainActivity extends Activity {
                 case "kHz":
                     multiplier = 1_000.0;
                     break;
+
                 case "MHz":
                     multiplier = 1_000_000.0;
                     break;
+
                 case "GHz":
                     multiplier = 1_000_000_000.0;
                     break;
+
                 default:
                     multiplier = 1.0;
+                    break;
             }
 
             double frequencyHz = frequency * multiplier;
@@ -229,9 +295,14 @@ public class MainActivity extends Activity {
             double onTime = period * duty / 100.0;
             double offTime = period - onTime;
 
-            periodOutput.setText("Period: " + formatTime(period));
-            onOutput.setText("ON-time: " + formatTime(onTime));
-            offOutput.setText("OFF-time: " + formatTime(offTime));
+            periodOutput.setText(
+                "Period: " + formatTime(period));
+
+            onOutput.setText(
+                "ON-time: " + formatTime(onTime));
+
+            offOutput.setText(
+                "OFF-time: " + formatTime(offTime));
 
             waveform.setDuty(duty);
 
@@ -248,16 +319,21 @@ public class MainActivity extends Activity {
     }
 
     String formatTime(double seconds) {
+
         if (seconds >= 1)
-            return String.format(Locale.US, "%.6f s", seconds);
+            return String.format(
+                Locale.US, "%.6f s", seconds);
 
         if (seconds >= 1e-3)
-            return String.format(Locale.US, "%.6f ms", seconds * 1e3);
+            return String.format(
+                Locale.US, "%.6f ms", seconds * 1e3);
 
         if (seconds >= 1e-6)
-            return String.format(Locale.US, "%.6f µs", seconds * 1e6);
+            return String.format(
+                Locale.US, "%.6f µs", seconds * 1e6);
 
-        return String.format(Locale.US, "%.6f ns", seconds * 1e9);
+        return String.format(
+            Locale.US, "%.6f ns", seconds * 1e9);
     }
 
     class WaveformView extends View {
@@ -267,7 +343,6 @@ public class MainActivity extends Activity {
 
         WaveformView(Activity context) {
             super(context);
-            setLayerType(View.LAYER_TYPE_SOFTWARE, null);
         }
 
         void setDuty(double value) {
@@ -292,7 +367,9 @@ public class MainActivity extends Activity {
 
             paint.setStyle(Paint.Style.FILL);
             paint.setColor(Color.rgb(29, 36, 48));
-            canvas.drawRoundRect(0, 0, w, h, dp(12), dp(12), paint);
+
+            canvas.drawRoundRect(
+                0, 0, w, h, dp(12), dp(12), paint);
 
             paint.setStrokeWidth(dp(1));
             paint.setColor(Color.rgb(65, 75, 90));
@@ -309,17 +386,23 @@ public class MainActivity extends Activity {
 
             paint.setColor(Color.LTGRAY);
             paint.setTextSize(dp(11));
-            canvas.drawText("HIGH", dp(2), high + dp(4), paint);
-            canvas.drawText("LOW", dp(5), low + dp(4), paint);
+
+            canvas.drawText(
+                "HIGH", dp(2), high + dp(4), paint);
+
+            canvas.drawText(
+                "LOW", dp(5), low + dp(4), paint);
 
             float width = right - left;
             float periodWidth = width / 2f;
-            float highWidth = periodWidth * (float) duty / 100f;
+            float highWidth =
+                periodWidth * (float) duty / 100f;
 
             Path path = new Path();
             path.moveTo(left, low);
 
             for (int i = 0; i < 2; i++) {
+
                 float start = left + i * periodWidth;
                 float highEnd = start + highWidth;
                 float end = start + periodWidth;
@@ -334,13 +417,18 @@ public class MainActivity extends Activity {
             paint.setStyle(Paint.Style.STROKE);
             paint.setStrokeWidth(dp(3));
             paint.setStrokeJoin(Paint.Join.ROUND);
+
             canvas.drawPath(path, paint);
 
             paint.setStyle(Paint.Style.FILL);
             paint.setColor(Color.LTGRAY);
             paint.setTextSize(dp(11));
-            canvas.drawText("0", left - dp(3), h - dp(8), paint);
-            canvas.drawText("2 periods", right - dp(65), h - dp(8), paint);
+
+            canvas.drawText(
+                "0", left - dp(3), h - dp(8), paint);
+
+            canvas.drawText(
+                "2 periods", right - dp(65), h - dp(8), paint);
         }
     }
 }
