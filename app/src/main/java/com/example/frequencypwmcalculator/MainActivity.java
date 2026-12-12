@@ -320,20 +320,26 @@ public class MainActivity extends Activity {
 
     String formatTime(double seconds) {
 
-        if (seconds >= 1)
-            return String.format(
-                Locale.US, "%.6f s", seconds);
+        double value;
+        String unit;
 
-        if (seconds >= 1e-3)
-            return String.format(
-                Locale.US, "%.6f ms", seconds * 1e3);
+        if (seconds >= 1) {
+            value = seconds;
+            unit = "s";
+        } else if (seconds >= 1e-3) {
+            value = seconds * 1e3;
+            unit = "ms";
+        } else if (seconds >= 1e-6) {
+            value = seconds * 1e6;
+            unit = "µs";
+        } else {
+            value = seconds * 1e9;
+            unit = "ns";
+        }
 
-        if (seconds >= 1e-6)
-            return String.format(
-                Locale.US, "%.6f µs", seconds * 1e6);
-
-        return String.format(
-            Locale.US, "%.6f ns", seconds * 1e9);
+        return String.format(Locale.US, "%.6f", value)
+            .replaceAll("0+$", "")
+            .replaceAll("\\.$", "") + " " + unit;
     }
 
     class WaveformView extends View {
